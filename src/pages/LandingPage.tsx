@@ -18,8 +18,9 @@ import {
   LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import confetti from 'canvas-confetti';
 import { IMAGES } from '../constants';
 import { cn } from '../lib/utils';
 import { useStore, Product } from '../context/StoreContext';
@@ -230,6 +231,18 @@ export default function LandingPage() {
 
       <footer className="bg-white border-t border-zinc-100 py-16">
         <div className="max-w-7xl mx-auto px-6 flex flex-col items-center text-center gap-8">
+          <div className="max-w-2xl bg-zinc-50 p-8 rounded-[2rem] border border-zinc-100 mb-4">
+            <p className="text-xl font-bold text-zinc-800 italic mb-3">
+              "Tudo posso naquele que me fortalece"
+            </p>
+            <p className="text-primary font-black text-sm uppercase tracking-widest mb-4">Filipenses 4:13</p>
+            <p className="text-zinc-500 text-sm leading-relaxed">
+              Este versículo transmite esperança e a promessa de força divina para enfrentar qualquer situação. 
+              No contexto original, o apóstolo Paulo afirma ter aprendido a viver contente tanto na fartura quanto na necessidade, 
+              dependendo de Cristo para ter forças em todas as circunstâncias.
+            </p>
+          </div>
+
           <div className="flex flex-col gap-4">
             <span className="text-3xl font-black text-zinc-900 font-display">Kenedy Gás</span>
             <p className="text-zinc-500 font-medium">© 2026 Kenedy Gás - Todos os direitos reservados</p>
@@ -271,6 +284,9 @@ export default function LandingPage() {
           <p className="text-zinc-400 text-xs mt-8 px-6 py-2 border border-zinc-100 rounded-full italic">
             Desenvolvido para pedidos rápidos via WhatsApp.
           </p>
+          <Link to="/admin" className="mt-4 text-[10px] text-zinc-300 hover:text-zinc-500 transition-colors uppercase tracking-widest font-black">
+            Painel de Controle
+          </Link>
         </div>
       </footer>
 
@@ -396,62 +412,67 @@ function ProductItem({ product, onBuy }: {
 }
 
 function CheckoutModal({ product, whatsapp, onClose }: { product: Product, whatsapp: string, onClose: () => void }) {
+  const { config } = useStore();
   const [address, setAddress] = useState('');
   const [number, setNumber] = useState('');
   const [bairro, setBairro] = useState('');
   const [reference, setReference] = useState('');
   const [phone, setPhone] = useState('');
+  const [deliveryType, setDeliveryType] = useState<'entrega' | 'retirada'>('entrega');
   const [paymentMethod, setPaymentMethod] = useState<'dinheiro' | 'pix' | 'cartao'>('pix');
-  const [selectedGift, setSelectedGift] = useState<'ovos' | 'tupperware' | ''>('');
-  const [needsChange, setNeedsChange] = useState<boolean | null>(null);
+  const [selectedGift, setSelectedGift] = useState<'ovos' | 'tupperware' | 'nenhum'>('ovos');
+  const [needsChange, setNeedsChange] = useState<boolean>(false);
   const [changeFor, setChangeFor] = useState('');
 
   const priceNum = parseFloat(product.price.replace(',', '.'));
-  const surcharge = paymentMethod === 'cartao' ? priceNum * 0.05 : 0;
-  const finalPrice = (priceNum + surcharge).toFixed(2).replace('.', ',');
+  const deliveryFeeNum = deliveryType === 'entrega' ? parseFloat(config.deliveryFee) : 0;
+  const priceWithDelivery = priceNum + deliveryFeeNum;
+  const surcharge = paymentMethod === 'cartao' ? priceWithDelivery * 0.05 : 0;
+  const finalPrice = (priceWithDelivery + surcharge).toFixed(2).replace('.', ',');
 
   const isGas13kg = product.title.toLowerCase().includes('13kg');
 
   const handleFinalize = () => {
-    if (!address || !number || !bairro || !phone) {
+    if (deliveryType === 'entrega' && (!address || !number || !bairro || !phone)) {
       alert('Por favor, preencha o endereço, número, bairro e telefone.');
       return;
     }
-
-    if (isGas13kg && !selectedGift) {
-      alert('Por favor, escolha seu brinde!');
+    
+    if (deliveryType === 'retirada' && !phone) {
+      alert('Por favor, informe seu telefone para contato.');
       return;
     }
 
-    if (paymentMethod === 'dinheiro' && needsChange === null) {
-      alert('Por favor, informe se precisa de troco.');
-      return;
-    }
-
-    if (paymentMethod === 'dinheiro' && needsChange && !changeFor) {
-      alert('Por favor, informe o valor para o qual deseja o troco.');
-      return;
-    }
-
-    const giftText = selectedGift === 'ovos' ? 'Cartela com 10 ovos' : 'Vasilha Tupperware';
+    const giftText = selectedGift === 'ovos' ? 'Cartela com 10 ovos' : 
+                     selectedGift === 'tupperware' ? 'Vasilha Tupperware' : 'Sem brinde';
     
     let changeInfo = '';
     if (paymentMethod === 'dinheiro') {
       changeInfo = needsChange ? `%0A*Troco para:* R$ ${changeFor}` : '%0A*Troco:* Não precisa';
     }
 
+    const cleanWhatsapp = whatsapp.replace(/\D/g, '');
     const message = `*Novo Pedido - Kenedy Gás*%0A%0A` +
       `*Produto:* ${product.title}%0A` +
+      `*Tipo:* ${deliveryType === 'entrega' ? 'Entrega' : 'Retirada no Local'}%0A` +
       `*Preço:* R$ ${finalPrice}%0A` +
+      (deliveryType === 'entrega' ? `*Taxa de Entrega:* R$ ${config.deliveryFee}%0A` : '') +
       (isGas13kg ? `*Brinde Escolhido:* ${giftText}%0A` : '') +
-      `%0A*DADOS DE ENTREGA*%0A` +
-      `*Endereço:* ${address}, ${number}%0A` +
-      `*Bairro:* ${bairro}%0A` +
-      `*Ponto de Ref:* ${reference || 'N/A'}%0A` +
+      `%0A*${deliveryType === 'entrega' ? 'DADOS DE ENTREGA' : 'DADOS DO CLIENTE'}*%0A` +
+      (deliveryType === 'entrega' ? `*Endereço:* ${address}, ${number}%0A` : '') +
+      (deliveryType === 'entrega' ? `*Bairro:* ${bairro}%0A` : '') +
+      (deliveryType === 'entrega' ? `*Ponto de Ref:* ${reference || 'N/A'}%0A` : '') +
       `*Telefone:* ${phone}%0A%0A` +
       `*Pagamento:* ${paymentMethod.toUpperCase()}${paymentMethod === 'cartao' ? ' (+5% taxa)' : ''}${changeInfo}`;
 
-    window.open(`https://wa.me/${whatsapp}?text=${message}`, '_blank');
+    confetti({
+      particleCount: 150,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#FFD700', '#000000', '#FFFFFF']
+    });
+
+    window.open(`https://wa.me/${cleanWhatsapp}?text=${message}`, '_blank');
     onClose();
   };
 
@@ -491,54 +512,88 @@ function CheckoutModal({ product, whatsapp, onClose }: { product: Product, whats
           <h2 className="text-2xl font-black text-zinc-900 mb-6">Finalizar Pedido</h2>
           
           <div className="space-y-4">
-            <div className="grid grid-cols-4 gap-3">
-              <div className="col-span-3">
-                <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Endereço / Rua</label>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-3 text-zinc-400" size={18} />
-                  <input 
-                    type="text" 
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Nome da sua rua"
-                    className="w-full pl-10 pr-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
-                  />
-                </div>
-              </div>
-              <div className="col-span-1">
-                <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Nº</label>
-                <input 
-                  type="text" 
-                  value={number}
-                  onChange={(e) => setNumber(e.target.value)}
-                  placeholder="123"
-                  className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
-                />
+            <div>
+              <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-2 px-1">Selecione como quer receber</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button 
+                  onClick={() => setDeliveryType('entrega')}
+                  className={cn(
+                    "flex flex-col items-center gap-1 py-3 rounded-xl border-2 transition-all",
+                    deliveryType === 'entrega' ? "bg-primary-vibrant/10 border-primary-vibrant text-zinc-900" : "bg-white border-zinc-100 text-zinc-400"
+                  )}
+                >
+                  <MapPin size={18} />
+                  <span className="text-[10px] font-black uppercase">Entrega</span>
+                </button>
+                <button 
+                  onClick={() => setDeliveryType('retirada')}
+                  className={cn(
+                    "flex flex-col items-center gap-1 py-3 rounded-xl border-2 transition-all",
+                    deliveryType === 'retirada' ? "bg-primary-vibrant/10 border-primary-vibrant text-zinc-900" : "bg-white border-zinc-100 text-zinc-400"
+                  )}
+                >
+                  <ShoppingCart size={18} />
+                  <span className="text-[10px] font-black uppercase">Retirar</span>
+                </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Bairro</label>
-                <input 
-                  type="text" 
-                  value={bairro}
-                  onChange={(e) => setBairro(e.target.value)}
-                  placeholder="Seu bairro"
-                  className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Ponto de Referência</label>
-                <input 
-                  type="text" 
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  placeholder="Próximo a..."
-                  className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
-                />
-              </div>
-            </div>
+            {deliveryType === 'entrega' ? (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-4"
+              >
+                <div className="grid grid-cols-4 gap-3">
+                  <div className="col-span-3">
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Endereço / Rua</label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-3 text-zinc-400" size={18} />
+                      <input 
+                        type="text" 
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Nome da sua rua"
+                        className="w-full pl-10 pr-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
+                      />
+                    </div>
+                  </div>
+                  <div className="col-span-1">
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Nº</label>
+                    <input 
+                      type="text" 
+                      value={number}
+                      onChange={(e) => setNumber(e.target.value)}
+                      placeholder="123"
+                      className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Bairro</label>
+                    <input 
+                      type="text" 
+                      value={bairro}
+                      onChange={(e) => setBairro(e.target.value)}
+                      placeholder="Seu bairro"
+                      className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Ponto de Referência</label>
+                    <input 
+                      type="text" 
+                      value={reference}
+                      onChange={(e) => setReference(e.target.value)}
+                      placeholder="Próximo a..."
+                      className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-primary-vibrant outline-none transition-all"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            ) : null}
 
             <div>
               <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1 px-1">Seu Telefone</label>

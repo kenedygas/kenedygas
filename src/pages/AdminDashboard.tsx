@@ -34,12 +34,6 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { products, reviews, config, updateConfig, addProduct, updateProduct, deleteProduct, deleteReview } = useStore();
   
-  const [isAuthorized, setIsAuthorized] = useState(() => {
-    return sessionStorage.getItem('admin_auth') === 'true';
-  });
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-
   const [activeTab, setActiveTab] = useState<'estoque' | 'avaliacoes' | 'configuracoes'>('estoque');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -47,10 +41,10 @@ export default function AdminDashboard() {
 
   // Form State for Settings
   const [settings, setSettings] = useState({
-    whatsapp: config.whatsapp,
-    deliveryFee: config.deliveryFee,
-    offerTitle: config.dailyOffer.title,
-    offerDesc: config.dailyOffer.description
+    whatsapp: config?.whatsapp || '',
+    deliveryFee: config?.deliveryFee || '0.00',
+    offerTitle: config?.dailyOffer?.title || '',
+    offerDesc: config?.dailyOffer?.description || ''
   });
 
   const handleSaveSettings = () => {
@@ -68,86 +62,9 @@ export default function AdminDashboard() {
     setTimeout(() => setShowSuccess(false), 3000);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password === 'lazaro2020') {
-      setIsAuthorized(true);
-      sessionStorage.setItem('admin_auth', 'true');
-      setError('');
-    } else {
-      setError('Senha incorreta!');
-    }
-  };
-
   const handleLogoutAdmin = () => {
-    setIsAuthorized(false);
-    sessionStorage.removeItem('admin_auth');
     navigate('/');
   };
-
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-6 font-sans">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md"
-        >
-          <div className="bg-white rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-full h-2 bg-primary"></div>
-            
-            <div className="flex flex-col items-center mb-10">
-              <div className="w-20 h-20 bg-zinc-50 rounded-3xl flex items-center justify-center mb-6 border border-zinc-100 group-hover:scale-110 transition-transform duration-500">
-                <Lock className="text-primary" size={32} />
-              </div>
-              <h1 className="text-3xl font-black text-zinc-900 tracking-tight">Área Restrita</h1>
-              <p className="text-zinc-500 text-sm font-medium mt-2">Identifique-se para continuar</p>
-            </div>
-
-            <form onSubmit={handleLogin} className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-1">Senha de Acesso</label>
-                <div className="relative">
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full h-16 bg-zinc-50 border-2 border-zinc-100 rounded-2xl px-6 font-bold text-zinc-900 focus:outline-none focus:border-primary transition-all placeholder:text-zinc-300"
-                    autoFocus
-                  />
-                  {error && (
-                    <motion.p 
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className="text-red-500 text-xs font-bold mt-2 ml-1"
-                    >
-                      {error}
-                    </motion.p>
-                  )}
-                </div>
-              </div>
-
-              <button 
-                type="submit"
-                className="w-full h-16 bg-zinc-900 hover:bg-zinc-800 text-white rounded-2xl font-black text-sm uppercase tracking-widest transition-all active:scale-[0.98] shadow-lg shadow-zinc-200 flex items-center justify-center gap-3 group"
-              >
-                Acessar Painel
-                <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
-              </button>
-            </form>
-
-            <Link 
-              to="/" 
-              className="mt-8 flex items-center justify-center text-zinc-400 hover:text-zinc-600 text-sm font-bold transition-colors"
-            >
-              Voltar para a página inicial
-            </Link>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen bg-zinc-50 font-sans">
@@ -311,6 +228,15 @@ export default function AdminDashboard() {
                   type="text" 
                   value={settings.whatsapp}
                   onChange={(e) => setSettings({ ...settings, whatsapp: e.target.value })}
+                  className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl font-medium focus:ring-2 focus:ring-primary-vibrant outline-none transition-all" 
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-2 px-1">Taxa de Entrega (Ex: 5.00)</label>
+                <input 
+                  type="text" 
+                  value={settings.deliveryFee}
+                  onChange={(e) => setSettings({ ...settings, deliveryFee: e.target.value })}
                   className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl font-medium focus:ring-2 focus:ring-primary-vibrant outline-none transition-all" 
                 />
               </div>

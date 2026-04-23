@@ -13,7 +13,8 @@ export const getAIResponse = async (userMessage: string, context: string) => {
         
         INFORMAÇÕES CRÍTICAS DA LOJA:
         - Prazo máximo de entrega: 20 minutos (estamos localizados em pontos estratégicos para garantir agilidade).
-        - Produtos: Gás LP 13kg (Gás de cozinha), Água Mineral 20L, Reguladores de pressão e cilindros vazios.
+        - Produtos: Gás LP 13kg (R$ 140,00 para retirar, +R$ 5,00 p/ entregar), Água Mineral 20L, Reguladores de pressão e cilindros vazios.
+        - Taxa de Entrega: R$ 5,00 para qualquer pedido que precise de entrega.
         - Diferencial: Atendimento humanizado e entrega recorde.
         - Formas de Pagamento: Pix, Dinheiro (avisar se precisa de troco) e Cartão (5% de acréscimo).
         - Brindes: Na compra do Gás 13kg, o cliente ganha 10 ovos ou um Tupperware.

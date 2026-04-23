@@ -74,8 +74,8 @@ const INITIAL_PRODUCTS: Product[] = [
   {
     id: 'KG-0012',
     title: 'Gás LP 13kg',
-    description: 'Ideal para uso residencial diário',
-    price: '145,00',
+    description: 'R$ 140,00 para retirar / R$ 145,00 para entregar',
+    price: '140,00',
     oldPrice: '155,00',
     category: 'Gás',
     image: IMAGES.GAS_13KG,
@@ -116,7 +116,7 @@ const INITIAL_PRODUCTS: Product[] = [
 const INITIAL_CONFIG: AppConfig = {
   logoUrl: IMAGES.LOGO,
   whatsapp: '5577998354386',
-  deliveryFee: '15.00',
+  deliveryFee: '5.00',
   dailyOffer: {
     title: 'Oferta do Dia',
     description: 'Escolha seu brinde: uma cartela com 10 ovos ou uma vasilha Tupperware!'
@@ -125,15 +125,25 @@ const INITIAL_CONFIG: AppConfig = {
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>(() => {
-    const saved = localStorage.getItem('kenedy_products');
-    return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+    try {
+      const saved = localStorage.getItem('kenedy_products');
+      return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+    } catch (e) {
+      console.error("Failed to parse products from localStorage", e);
+      return INITIAL_PRODUCTS;
+    }
   });
 
   const [reviews, setReviews] = useState<Review[]>([]);
 
   const [config, setConfig] = useState<AppConfig>(() => {
-    const saved = localStorage.getItem('kenedy_config');
-    return saved ? JSON.parse(saved) : INITIAL_CONFIG;
+    try {
+      const saved = localStorage.getItem('kenedy_config');
+      return saved ? JSON.parse(saved) : INITIAL_CONFIG;
+    } catch (e) {
+      console.error("Failed to parse config from localStorage", e);
+      return INITIAL_CONFIG;
+    }
   });
 
   const [user, setUser] = useState<UserProfile | null>(null);
