@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap');
+
+@theme {
+  --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  
+  --color-primary: #006d35;
+  --color-primary-vibrant: #00e676;
+  --color-on-primary: #ffffff;
+  --color-surface: #f9f9f9;
+  --color-surface-container: #eeeeee;
+  --color-on-surface: #1a1c1c;
+  --color-on-surface-variant: #3b4a3d;
+  --color-outline: #6b7b6c;
+  --color-outline-variant: #bacbb9;
+  
+  --shadow-vibrant: 0px 10px 20px rgba(0, 230, 118, 0.2);
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-on-surface font-sans;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display;
+  }
+}
+
+.markdown-body {
+  @apply font-sans leading-relaxed;
+}

@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "products": {
+      "title": "Produto",
+      "description": "Produtos vendidos na distribuidora (Gás, Água, etc)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "string" },
+        "oldPrice": { "type": "string" },
+        "category": { "type": "string" },
+        "image": { "type": "string" },
+        "badge": { "type": "string" },
+        "isFeatured": { "type": "boolean" }
+      },
+      "required": ["title", "description", "price", "category", "image"]
+    },
+    "reviews": {
+      "title": "Avaliação",
+      "description": "Avaliações feitas pelos usuários",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "rating", "comment", "createdAt"]
+    },
+    "config": {
+      "title": "Configuração",
+      "description": "Configurações globais do site",
+      "type": "object",
+      "properties": {
+        "whatsapp": { "type": "string" },
+        "deliveryFee": { "type": "string" },
+        "offerTitle": { "type": "string" },
+        "offerDesc": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "products",
+      "description": "Lista de produtos para venda"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "reviews",
+      "description": "Avaliações dos clientes"
+    },
+    "/config/main": {
+      "schema": "config",
+      "description": "Configurações única do site"
+    }
+  }
+}
